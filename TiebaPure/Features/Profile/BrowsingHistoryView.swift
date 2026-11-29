@@ -28,6 +28,38 @@ struct BrowsingHistoryView: View {
     }
 
     var body: some View {
+        presentedContent
+        .task {
+            await historyStore.waitForPendingMutations()
+            guard Task.isCancelled == false else { return }
+            historyStore.reload()
+            dateFilterReferenceDate = Date()
+        }
+        .compatibleOnChange(of: visibleThreadIDs) { _, _ in
+            synchronizeSelection()
+        }
+        .compatibleOnChange(of: isEditing) { _, editing in
+            if editing == false {
+                selectedThreadIDs.removeAll()
+            }
+        }
+        .compatibleOnChange(of: blocklistStore.entries) { _, _ in
+            closeActiveEntryIfBlocked()
+        }
+        .compatibleOnChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                dateFilterReferenceDate = Date()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            dateFilterReferenceDate = Date()
+        }
+        .fullScreenInteractiveNavigationPop()
+    }
+
+    // Splitting the long modifier chain keeps the Swift type checker from
+    // timing out on the combined expression.
+    private var presentedContent: some View {
         VStack(spacing: 0) {
             if historyStore.items.isEmpty == false {
                 dateFilterPicker
@@ -130,32 +162,6 @@ struct BrowsingHistoryView: View {
         } message: {
             Text("未能保存浏览历史更改，请稍后重试。")
         }
-        .task {
-            await historyStore.waitForPendingMutations()
-            guard Task.isCancelled == false else { return }
-            historyStore.reload()
-            dateFilterReferenceDate = Date()
-        }
-        .compatibleOnChange(of: visibleThreadIDs) { _, _ in
-            synchronizeSelection()
-        }
-        .compatibleOnChange(of: isEditing) { _, editing in
-            if editing == false {
-                selectedThreadIDs.removeAll()
-            }
-        }
-        .compatibleOnChange(of: blocklistStore.entries) { _, _ in
-            closeActiveEntryIfBlocked()
-        }
-        .compatibleOnChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                dateFilterReferenceDate = Date()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-            dateFilterReferenceDate = Date()
-        }
-        .fullScreenInteractiveNavigationPop()
     }
 
     private func closeActiveEntryIfBlocked() {
