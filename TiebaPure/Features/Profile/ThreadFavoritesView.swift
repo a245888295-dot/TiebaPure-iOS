@@ -116,46 +116,54 @@ struct ThreadFavoritesView: View {
         }
     }
 
-    @ToolbarContentBuilder
+    // `ToolbarContentBuilder` only gained `if` support in iOS 16, so the
+    // conditional items live in `@ViewBuilder` content instead.
     private var toolbarContent: some ToolbarContent {
-        if isEditing {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button(allVisibleFavoritesAreSelected ? "取消全选" : "全选") {
-                    selectedThreadIDs = LocalThreadListSelectionPolicy
-                        .selectionByTogglingAll(
-                            selectedThreadIDs,
-                            visibleThreadIDs: visibleThreadIDs
-                        )
-                }
-                .disabled(visibleFavorites.isEmpty)
-                .accessibilityIdentifier("thread-favorites-select-all")
-            }
+        ToolbarItemGroup(placement: .navigationBarLeading) {
+            leadingToolbarItem
         }
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            trailingToolbarItems
+        }
+    }
 
-        if isEditing == false, libraryStore.readingPositions.isEmpty == false {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Menu {
-                    Button(role: .destructive) {
-                        showsClearReadingPositionsConfirmation = true
-                    } label: {
-                        Label("清除阅读位置", systemImage: "bookmark.slash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .minTouchTarget()
-                .accessibilityLabel("管理本机帖子记录")
-                .accessibilityHint("清除本机保存的阅读位置")
-                .accessibilityIdentifier("thread-library-manage")
+    @ViewBuilder
+    private var leadingToolbarItem: some View {
+        if isEditing {
+            Button(allVisibleFavoritesAreSelected ? "取消全选" : "全选") {
+                selectedThreadIDs = LocalThreadListSelectionPolicy
+                    .selectionByTogglingAll(
+                        selectedThreadIDs,
+                        visibleThreadIDs: visibleThreadIDs
+                    )
             }
+            .disabled(visibleFavorites.isEmpty)
+            .accessibilityIdentifier("thread-favorites-select-all")
+        }
+    }
+
+    @ViewBuilder
+    private var trailingToolbarItems: some View {
+        if isEditing == false, libraryStore.readingPositions.isEmpty == false {
+            Menu {
+                Button(role: .destructive) {
+                    showsClearReadingPositionsConfirmation = true
+                } label: {
+                    Label("清除阅读位置", systemImage: "bookmark.slash")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .minTouchTarget()
+            .accessibilityLabel("管理本机帖子记录")
+            .accessibilityHint("清除本机保存的阅读位置")
+            .accessibilityIdentifier("thread-library-manage")
         }
 
         if visibleFavorites.isEmpty == false || isEditing {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                EditButton()
-                    .minTouchTarget()
-                    .accessibilityIdentifier("thread-favorites-edit")
-            }
+            EditButton()
+                .minTouchTarget()
+                .accessibilityIdentifier("thread-favorites-edit")
         }
     }
 

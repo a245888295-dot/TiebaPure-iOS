@@ -58,22 +58,22 @@ enum TiebaEndpoint {
         case .personalized:
             return Self.base
                 .appendingPathComponent("/c/f/excellent/personalized")
-                .appending(queryItems: [.init(name: "cmd", value: "309264")])
+                .appendingCompatQueryItems([.init(name: "cmd", value: "309264")])
         case .frsPage:
             return Self.base
                 .appendingPathComponent("/c/f/frs/page")
-                .appending(queryItems: [.init(name: "cmd", value: "301001")])
+                .appendingCompatQueryItems([.init(name: "cmd", value: "301001")])
         case .pbPage:
             return Self.base
                 .appendingPathComponent("/c/f/pb/page")
-                .appending(queryItems: [
+                .appendingCompatQueryItems([
                     .init(name: "cmd", value: "302001"),
                     .init(name: "format", value: "protobuf")
                 ])
         case .pbFloor:
             return Self.base
                 .appendingPathComponent("/c/f/pb/floor")
-                .appending(queryItems: [
+                .appendingCompatQueryItems([
                     .init(name: "cmd", value: "302002"),
                     .init(name: "format", value: "protobuf")
                 ])
@@ -84,14 +84,14 @@ enum TiebaEndpoint {
         case .userProfile:
             return Self.protobufBase
                 .appendingPathComponent("/c/u/user/profile")
-                .appending(queryItems: [
+                .appendingCompatQueryItems([
                     .init(name: "cmd", value: "303012"),
                     .init(name: "format", value: "protobuf")
                 ])
         case .userThreads:
             return Self.protobufBase
                 .appendingPathComponent("/c/u/feed/userpost")
-                .appending(queryItems: [
+                .appendingCompatQueryItems([
                     .init(name: "cmd", value: "303002"),
                     .init(name: "format", value: "protobuf")
                 ])
@@ -133,20 +133,35 @@ enum TiebaEndpoint {
         case let .webAddPost(timestamp):
             return Self.base
                 .appendingPathComponent("/mo/q/apubpost")
-                .appending(queryItems: [.init(name: "_t", value: String(timestamp))])
+                .appendingCompatQueryItems([.init(name: "_t", value: String(timestamp))])
         case let .webUploadPicture(nonce):
             return Self.base
                 .appendingPathComponent("/mo/q/cooluploadpic")
-                .appending(queryItems: [
+                .appendingCompatQueryItems([
                     .init(name: "type", value: "ajax"),
                     .init(name: "r", value: nonce)
                 ])
         case .addPost:
             return Self.protobufBase
                 .appendingPathComponent("/c/c/post/add")
-                .appending(queryItems: [.init(name: "cmd", value: "309731")])
+                .appendingCompatQueryItems([.init(name: "cmd", value: "309731")])
         case .uploadPicture:
             return Self.protobufBase.appendingPathComponent("/c/s/uploadPicture")
         }
+    }
+}
+
+extension URL {
+    /// `appending(queryItems:)` is iOS 16 only; this keeps the same call sites
+    /// working on iOS 15.
+    func appendingCompatQueryItems(_ items: [URLQueryItem]) -> URL {
+        guard items.isEmpty == false else { return self }
+        guard var components = URLComponents(url: self, resolvingAgainstBaseURL: false) else {
+            return self
+        }
+        var queryItems = components.queryItems ?? []
+        queryItems.append(contentsOf: items)
+        components.queryItems = queryItems
+        return components.url ?? self
     }
 }

@@ -233,3 +233,68 @@ extension View {
         }
     }
 }
+
+/// `UnevenRoundedRectangle` (iOS 16) with per-corner radii for iOS 15.
+struct CompatibleUnevenRoundedRectangle: Shape {
+    var topLeadingRadius: CGFloat = 0
+    var bottomLeadingRadius: CGFloat = 0
+    var bottomTrailingRadius: CGFloat = 0
+    var topTrailingRadius: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+
+        let topLeading = CGPoint(x: rect.minX, y: rect.minY)
+        let topTrailing = CGPoint(x: rect.maxX, y: rect.minY)
+        let bottomTrailing = CGPoint(x: rect.maxX, y: rect.maxY)
+        let bottomLeading = CGPoint(x: rect.minX, y: rect.maxY)
+
+        path.move(to: CGPoint(x: rect.minX + topLeadingRadius, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - topTrailingRadius, y: rect.minY))
+        if topTrailingRadius > 0 {
+            path.addArc(
+                center: CGPoint(x: rect.maxX - topTrailingRadius, y: rect.minY + topTrailingRadius),
+                radius: topTrailingRadius,
+                startAngle: .degrees(-90),
+                endAngle: .degrees(0),
+                clockwise: false
+            )
+        }
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - bottomTrailingRadius))
+        if bottomTrailingRadius > 0 {
+            path.addArc(
+                center: CGPoint(x: rect.maxX - bottomTrailingRadius, y: rect.maxY - bottomTrailingRadius),
+                radius: bottomTrailingRadius,
+                startAngle: .degrees(0),
+                endAngle: .degrees(90),
+                clockwise: false
+            )
+        }
+        path.addLine(to: CGPoint(x: rect.minX + bottomLeadingRadius, y: rect.maxY))
+        if bottomLeadingRadius > 0 {
+            path.addArc(
+                center: CGPoint(x: rect.minX + bottomLeadingRadius, y: rect.maxY - bottomLeadingRadius),
+                radius: bottomLeadingRadius,
+                startAngle: .degrees(90),
+                endAngle: .degrees(180),
+                clockwise: false
+            )
+        }
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + topLeadingRadius))
+        if topLeadingRadius > 0 {
+            path.addArc(
+                center: CGPoint(x: rect.minX + topLeadingRadius, y: rect.minY + topLeadingRadius),
+                radius: topLeadingRadius,
+                startAngle: .degrees(180),
+                endAngle: .degrees(270),
+                clockwise: false
+            )
+        }
+        path.closeSubpath()
+        _ = topLeading
+        _ = topTrailing
+        _ = bottomTrailing
+        _ = bottomLeading
+        return path
+    }
+}
