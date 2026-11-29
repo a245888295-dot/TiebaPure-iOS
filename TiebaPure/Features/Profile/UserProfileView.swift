@@ -66,6 +66,92 @@ struct UserProfileView: View {
     @State private var pendingProfileEditRequest: UserProfileEditRequest?
 
     var body: some View {
+        chromeContent
+        .task {
+            guard didLoad == false else { return }
+            await reload()
+        }
+        .onChange(of: account?.sessionIdentity) { _ in
+            cancelRequests()
+            requestGeneration += 1
+            profile = nil
+            threads = []
+            deletionTargetsByThreadID = [:]
+            nextPage = 1
+            hasMoreThreads = true
+            threadsVisibility = .visible
+            isLoadingProfile = false
+            isLoadingThreads = false
+            profileError = nil
+            threadsError = nil
+            userActionError = nil
+            isUpdatingFollow = false
+            didLoad = false
+            selectedThread = nil
+            selectedForum = nil
+            selectedRelationshipKind = nil
+            showsProfileEditor = false
+            pendingProfileEditRequest = nil
+            Task { await reload() }
+        }
+        .onChange(of: blocklistStore.entries) { _ in
+            threads.removeAll { TiebaContentFilter.shouldKeep(thread: $0) == false }
+            if var currentProfile = profile {
+                currentProfile.followedForums.removeAll {
+                    TiebaContentFilter.shouldKeep(forum: $0) == false
+                }
+                profile = currentProfile
+            }
+        }
+        .onReceive(environment.socialRelationshipState.userFollowDidChange) { change in
+            guard change.accountID == account?.id, let currentProfile = profile else { return }
+            if SocialRelationshipState.sameUser(currentProfile.user, change.user) {
+                applyFollowState(change.isFollowed)
+            } else if currentProfile.isCurrentUser {
+                profile?.followingCount = max(
+                    currentProfile.followingCount + (change.isFollowed ? 1 : -1),
+                    0
+                )
+            }
+        }
+        .onReceive(environment.socialRelationshipState.forumFollowDidChange) { change in
+            guard change.accountID == account?.id, profile?.isCurrentUser == true else { return }
+            applyForumFollowChange(change)
+        }
+        .onReceive(environment.socialRelationshipState.userMutationActivityDidChange) { change in
+            guard change.accountID == account?.id,
+                  let profile,
+                  SocialRelationshipState.sameUser(profile.user, change.user) else { return }
+            isUpdatingFollow = change.isPending
+        }
+        .onReceive(environment.ownThreadMutationState.didChange) { event in
+            guard event.accountID == account?.id else { return }
+            switch event.outcome {
+            case .deleted:
+                removeDeletedThread(event.threadID)
+            case .needsRefresh:
+                requestReadOnlyThreadRefresh()
+            }
+        }
+        .onAppear { navigationSourceLifecycle.didAppear() }
+        .onDisappear {
+            guard navigationSourceLifecycle.shouldTearDown(
+                isPresentingLocalDestination: selectedThread != nil
+                    || selectedForum != nil
+                    || selectedRelationshipKind != nil
+            ) else { return }
+            cancelRequests()
+            requestGeneration += 1
+            isLoadingProfile = false
+            isLoadingThreads = false
+        }
+        .accessibilityIdentifier("user-profile-screen")
+        .fullScreenInteractiveNavigationPop()
+    }
+
+    // The modifier chain is split in two so the Swift type checker does
+    // not give up on the combined expression.
+    private var chromeContent: some View {
         Group {
             if isLoadingProfile, profile == nil {
                 ReaderStateView.loading("正在加载用户资料")
@@ -148,6 +234,15 @@ struct UserProfileView: View {
                 UserRelationshipsView(
                     account: account,
                     user: profile.user,
+                    kind: selectedRelationshipKind
+                )
+                .interactiveNavigationPopStateSync {
+                    self.selectedRelationshipKind = nil
+                }
+            }
+        }
+    }
+            user: profile.user,
                     kind: selectedRelationshipKind
                 )
                 .interactiveNavigationPopStateSync {
