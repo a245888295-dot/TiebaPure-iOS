@@ -145,12 +145,7 @@ struct BrowsingHistoryView: View {
             }
         }
         .compatibleOnChange(of: blocklistStore.entries) { _, _ in
-            guard let activeEntry,
-                  BrowsingHistoryListPolicy.shouldKeep(
-                    activeEntry,
-                    blocklist: currentBlocklist
-                  ) == false else { return }
-            self.activeEntry = nil
+            closeActiveEntryIfBlocked()
         }
         .compatibleOnChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -161,6 +156,16 @@ struct BrowsingHistoryView: View {
             dateFilterReferenceDate = Date()
         }
         .fullScreenInteractiveNavigationPop()
+    }
+
+    private func closeActiveEntryIfBlocked() {
+        guard let activeEntry else { return }
+        let shouldKeep = BrowsingHistoryListPolicy.shouldKeep(
+            activeEntry,
+            blocklist: currentBlocklist
+        )
+        guard shouldKeep == false else { return }
+        self.activeEntry = nil
     }
 
     @ViewBuilder
