@@ -1276,11 +1276,12 @@ private struct UserProfileHeader: View {
 
     private var identitySummary: some View {
         VStack(alignment: .leading, spacing: TiebaPureTheme.Spacing.xxs) {
-            ViewThatFits(in: .horizontal) {
+            CompatibleViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: TiebaPureTheme.Spacing.xs) {
                     profileName
                     levelBadge
                 }
+            } secondary: {
                 VStack(alignment: .leading, spacing: TiebaPureTheme.Spacing.xxs) {
                     profileName
                     levelBadge
@@ -1302,10 +1303,11 @@ private struct UserProfileHeader: View {
 
     @ViewBuilder
     private var profileStats: some View {
-        ViewThatFits(in: .horizontal) {
+        CompatibleViewThatFits(in: .horizontal) {
             HStack(spacing: TiebaPureTheme.Spacing.md) {
                 profileStatViews
             }
+        } secondary: {
             VStack(alignment: .leading, spacing: TiebaPureTheme.Spacing.xxs) {
                 profileStatViews
             }

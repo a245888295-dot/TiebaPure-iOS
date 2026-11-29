@@ -118,6 +118,7 @@ struct ThreadFavoritesView: View {
 
     // `ToolbarContentBuilder` only gained `if` support in iOS 16, so the
     // conditional items live in `@ViewBuilder` content instead.
+    @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .navigationBarLeading) {
             leadingToolbarItem

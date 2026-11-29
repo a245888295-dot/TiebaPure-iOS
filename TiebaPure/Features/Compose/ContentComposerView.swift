@@ -342,7 +342,7 @@ struct ContentComposerView: View {
                         .accessibilityLabel("正在发送")
                 } else {
                     Text("发送")
-                        .fontWeight(.semibold)
+                        .font(.body.weight(.semibold))
                         .frame(minWidth: 44, minHeight: 44)
                 }
             }
@@ -352,14 +352,14 @@ struct ContentComposerView: View {
     }
 
     private var actionBar: some View {
-        ViewThatFits(in: .horizontal) {
+        CompatibleViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
                 mediaButton
                 emoticonButton
                 Spacer(minLength: 8)
                 draftButton
             }
-
+        } secondary: {
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
                     mediaButton
