@@ -66,87 +66,7 @@ struct ForumThreadsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            forumThreadsScrollView
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .navigationTitle(forum.displayName)
-        .navigationBarTitleDisplayMode(.inline)
-        .compatibleNavigationDestination(isPresented: searchIsActive) {
-            if let activeSearch {
-                SearchResultsView(account: account, scope: activeSearch.scope, initialKeyword: activeSearch.keyword)
-                    .interactiveNavigationPopStateSync {
-                        self.activeSearch = nil
-                    }
-            }
-        }
-        .compatibleNavigationDestination(isPresented: threadIsActive) {
-            if let activeThread {
-                ThreadDetailView(
-                    account: account,
-                    threadID: activeThread.threadID,
-                    forumID: activeThread.forumID
-                )
-                .interactiveNavigationPopStateSync {
-                    self.activeThread = nil
-                }
-            }
-        }
-        .compatibleNavigationDestination(isPresented: userIsActive) {
-            if let selectedUser {
-                UserProfileView(account: account, user: selectedUser)
-                    .interactiveNavigationPopStateSync {
-                        self.selectedUser = nil
-                }
-            }
-        }
-        .fullScreenCover(
-            isPresented: $isStandaloneSearchPresented,
-            onDismiss: { activeSearch = nil }
-        ) {
-            if let activeSearch {
-                StandaloneSearchNavigationView(
-                    account: account,
-                    scope: activeSearch.scope,
-                    initialKeyword: activeSearch.keyword,
-                    onClose: dismissStandaloneSearch
-                )
-            }
-        }
-        .task {
-            RecentForumStore.shared.save(forum)
-            guard didLoad == false else { return }
-            await reload()
-        }
-        .task(id: account?.sessionIdentity) {
-            await loadForumMembership()
-        }
-        .onChange(of: account?.sessionIdentity) { _ in
-            cancelSubmissionNavigation()
-            requestGeneration += 1
-            loadTask?.cancel()
-            activeRequestKey = nil
-            threads = []
-            page = 1
-            hasMore = true
-            isLoading = false
-            didLoad = false
-            errorMessage = nil
-            showsPinnedThreads = false
-            activeSearch = nil
-            isStandaloneSearchPresented = false
-            activeThread = nil
-            selectedUser = nil
-            composerRoute = nil
-            pendingSubmissionReceipt = nil
-            pendingSubmissionForumID = nil
-            pendingSubmissionAccount = nil
-            pendingSubmissionRouteID = nil
-            cancelSocialRequests()
-            forumMembership = nil
-            forumActionError = nil
-            Task { await reload() }
-        }
+        contentShell
         .compatibleOnChange(of: selectedCategory) { _, _ in
             loadTask?.cancel()
             requestGeneration += 1
@@ -284,6 +204,92 @@ struct ForumThreadsView: View {
             cancelSocialRequests()
         }
         .fullScreenInteractiveNavigationPop()
+    }
+
+    // Modifier chain split in two: a single long expression makes the
+    // Swift type checker time out on iOS 15 deployment builds.
+    private var contentShell: some View {
+        VStack(spacing: 0) {
+            forumThreadsScrollView
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .navigationTitle(forum.displayName)
+        .navigationBarTitleDisplayMode(.inline)
+        .compatibleNavigationDestination(isPresented: searchIsActive) {
+            if let activeSearch {
+                SearchResultsView(account: account, scope: activeSearch.scope, initialKeyword: activeSearch.keyword)
+                    .interactiveNavigationPopStateSync {
+                        self.activeSearch = nil
+                    }
+            }
+        }
+        .compatibleNavigationDestination(isPresented: threadIsActive) {
+            if let activeThread {
+                ThreadDetailView(
+                    account: account,
+                    threadID: activeThread.threadID,
+                    forumID: activeThread.forumID
+                )
+                .interactiveNavigationPopStateSync {
+                    self.activeThread = nil
+                }
+            }
+        }
+        .compatibleNavigationDestination(isPresented: userIsActive) {
+            if let selectedUser {
+                UserProfileView(account: account, user: selectedUser)
+                    .interactiveNavigationPopStateSync {
+                        self.selectedUser = nil
+                }
+            }
+        }
+        .fullScreenCover(
+            isPresented: $isStandaloneSearchPresented,
+            onDismiss: { activeSearch = nil }
+        ) {
+            if let activeSearch {
+                StandaloneSearchNavigationView(
+                    account: account,
+                    scope: activeSearch.scope,
+                    initialKeyword: activeSearch.keyword,
+                    onClose: dismissStandaloneSearch
+                )
+            }
+        }
+        .task {
+            RecentForumStore.shared.save(forum)
+            guard didLoad == false else { return }
+            await reload()
+        }
+        .task(id: account?.sessionIdentity) {
+            await loadForumMembership()
+        }
+        .onChange(of: account?.sessionIdentity) { _ in
+            cancelSubmissionNavigation()
+            requestGeneration += 1
+            loadTask?.cancel()
+            activeRequestKey = nil
+            threads = []
+            page = 1
+            hasMore = true
+            isLoading = false
+            didLoad = false
+            errorMessage = nil
+            showsPinnedThreads = false
+            activeSearch = nil
+            isStandaloneSearchPresented = false
+            activeThread = nil
+            selectedUser = nil
+            composerRoute = nil
+            pendingSubmissionReceipt = nil
+            pendingSubmissionForumID = nil
+            pendingSubmissionAccount = nil
+            pendingSubmissionRouteID = nil
+            cancelSocialRequests()
+            forumMembership = nil
+            forumActionError = nil
+            Task { await reload() }
+        }
     }
 
     private var categoryPicker: some View {

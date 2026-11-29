@@ -76,40 +76,15 @@ struct BrowsingHistoryView: View {
             placement: .navigationBarDrawer(displayMode: .automatic),
             prompt: "搜索标题、作者或贴吧"
         )
+        // `ToolbarContentBuilder` only accepts `if` from iOS 16, so the
+        // conditional items live in `@ViewBuilder` content instead.
         .toolbar {
-            if isEditing {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(allVisibleEntriesAreSelected ? "取消全选" : "全选") {
-                        selectedThreadIDs = LocalThreadListSelectionPolicy
-                            .selectionByTogglingAll(
-                                selectedThreadIDs,
-                                visibleThreadIDs: visibleThreadIDs
-                            )
-                    }
-                    .disabled(visibleEntries.isEmpty)
-                    .accessibilityIdentifier("browsing-history-select-all")
-                }
+            ToolbarItemGroup(placement: .navigationBarLeading) {
+                leadingToolbarItems
             }
-
-            if isEditing == false, historyStore.items.isEmpty == false {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("清空") {
-                        showsClearConfirmation = true
-                    }
-                    .minTouchTarget()
-                    .accessibilityLabel("清空全部浏览历史")
-                    .accessibilityIdentifier("browsing-history-clear-all")
-                }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                trailingToolbarItems
             }
-
-            if visibleEntries.isEmpty == false || isEditing {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                        .minTouchTarget()
-                        .accessibilityIdentifier("browsing-history-edit")
-                }
-            }
-
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             selectionBar
@@ -161,6 +136,39 @@ struct BrowsingHistoryView: View {
             Button("好", role: .cancel) {}
         } message: {
             Text("未能保存浏览历史更改，请稍后重试。")
+        }
+    }
+
+    @ViewBuilder
+    private var leadingToolbarItems: some View {
+        if isEditing {
+            Button(allVisibleEntriesAreSelected ? "取消全选" : "全选") {
+                selectedThreadIDs = LocalThreadListSelectionPolicy
+                    .selectionByTogglingAll(
+                        selectedThreadIDs,
+                        visibleThreadIDs: visibleThreadIDs
+                    )
+            }
+            .disabled(visibleEntries.isEmpty)
+            .accessibilityIdentifier("browsing-history-select-all")
+        }
+    }
+
+    @ViewBuilder
+    private var trailingToolbarItems: some View {
+        if isEditing == false, historyStore.items.isEmpty == false {
+            Button("清空") {
+                showsClearConfirmation = true
+            }
+            .minTouchTarget()
+            .accessibilityLabel("清空全部浏览历史")
+            .accessibilityIdentifier("browsing-history-clear-all")
+        }
+
+        if visibleEntries.isEmpty == false || isEditing {
+            EditButton()
+                .minTouchTarget()
+                .accessibilityIdentifier("browsing-history-edit")
         }
     }
 

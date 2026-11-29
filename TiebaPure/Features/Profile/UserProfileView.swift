@@ -171,18 +171,10 @@ struct UserProfileView: View {
         .background(TiebaPureTheme.ColorToken.readerGroupedBackground)
         .navigationTitle("用户主页")
         .navigationBarTitleDisplayMode(.inline)
+        // `ToolbarContentBuilder` only accepts `if` from iOS 16.
         .toolbar {
-            // Do not expose the destructive block action while identity is
-            // still unknown; a fast tap used to allow blocking oneself.
-            if let profile, profile.isCurrentUser == false {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        blockToggleButton
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel("更多")
-                }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                profileToolbarItems
             }
         }
         .alert("提示", isPresented: userActionErrorIsPresented) {
@@ -240,6 +232,20 @@ struct UserProfileView: View {
                     self.selectedRelationshipKind = nil
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var profileToolbarItems: some View {
+        // Do not expose the destructive block action while identity is
+        // still unknown; a fast tap used to allow blocking oneself.
+        if let profile, profile.isCurrentUser == false {
+            Menu {
+                blockToggleButton
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .accessibilityLabel("更多")
         }
     }
 
