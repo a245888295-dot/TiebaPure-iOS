@@ -179,13 +179,13 @@ struct ThreadDetailView: View {
 
     private var navigationContent: some View {
         decoratedContent
-            .navigationDestination(isPresented: $isSearchActive) {
+            .compatibleNavigationDestination(isPresented: $isSearchActive) {
                 SearchResultsView(account: account, scope: searchScope, initialKeyword: "")
                     .interactiveNavigationPopStateSync {
                         isSearchActive = false
                     }
             }
-            .navigationDestination(isPresented: selectedUserIsActive) {
+            .compatibleNavigationDestination(isPresented: selectedUserIsActive) {
                 if let selectedUser {
                     UserProfileView(
                         account: account,
@@ -198,7 +198,7 @@ struct ThreadDetailView: View {
                     }
                 }
             }
-            .navigationDestination(isPresented: selectedForumIsActive) {
+            .compatibleNavigationDestination(isPresented: selectedForumIsActive) {
                 if let selectedForum {
                     ForumThreadsView(account: account, forum: selectedForum)
                         .interactiveNavigationPopStateSync {
@@ -339,7 +339,7 @@ struct ThreadDetailView: View {
                       event.threadID == threadID else { return }
                 hasUnconfirmedOwnThreadDeletion = event.outcome == .needsRefresh
             }
-            .toolbar(.hidden, for: .tabBar)
+            .compatibleTabBarVisibility(false)
             .onAppear(perform: handleAppear)
             .onDisappear(perform: handleDisappear)
     }
@@ -733,7 +733,7 @@ struct ThreadDetailView: View {
         ToolbarItem(placement: .principal) {
             forumToolbarTitle
         }
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
             favoriteToolbarButton
             searchToolbarButton
             moreToolbarMenu
@@ -803,7 +803,7 @@ struct ThreadDetailView: View {
             Button(action: openThreadInBrowser) {
                 Label("浏览器打开", systemImage: "safari")
             }
-            ShareLink(item: threadWebURL) {
+            CompatibleShareButton(items: [threadWebURL]) {
                 Label("分享", systemImage: "square.and.arrow.up")
             }
             if resolvedOwnThreadDeletionTarget != nil,
@@ -1550,7 +1550,7 @@ struct ThreadDetailView: View {
         }
         preciseScrollTimeoutTask = Task { @MainActor in
             do {
-                try await Task.sleep(for: .milliseconds(1_500))
+                try await Task.sleep(nanoseconds: 1_500_000_000)
             } catch {
                 return
             }
@@ -1691,7 +1691,7 @@ struct ThreadDetailView: View {
                 }
             }
             do {
-                try await Task.sleep(for: ThreadReadingPersistencePolicy.idleDelay)
+                try await Task.sleep(nanoseconds: ThreadReadingPersistencePolicy.idleDelay)
             } catch {
                 return
             }
@@ -2246,7 +2246,7 @@ enum ThreadReadingPositionRequest: Equatable, Sendable {
 enum ThreadReadingPersistencePolicy {
     // A short quiet period keeps SwiftData work out of repeated flicks while
     // still persisting promptly when the reader pauses.
-    static let idleDelay: Duration = .milliseconds(250)
+    static let idleDelay: UInt64 = 250_000_000
 
     static func intent(
         scrollRegion: ThreadReadingScrollRegion,
@@ -2822,7 +2822,7 @@ private struct SubpostListSheet: View {
             isEnabled: selectedUser == nil,
             onDismiss: onInteractiveDismiss
         ) {
-            NavigationStack {
+            CompatibleNavigationStack {
                 Group {
                 if isLoading && didLoad == false {
                     ReaderStateView.loading("加载回复")
@@ -2966,11 +2966,11 @@ private struct SubpostListSheet: View {
                 // of the sheet root for the middle-screen interactive return.
                 .interactiveNavigationPopRevealSource()
                 .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .navigationBarTrailing) {
                         SubpostSheetDismissButton()
                     }
                 }
-                .navigationDestination(isPresented: selectedUserIsActive) {
+                .compatibleNavigationDestination(isPresented: selectedUserIsActive) {
                     if let selectedUser {
                         UserProfileView(
                             account: account,
@@ -3443,13 +3443,11 @@ private extension View {
     @ViewBuilder
     func subpostInteractivePresentation() -> some View {
         if #available(iOS 16.4, *) {
-            presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
+            compatibleLargeSheetPresentation()
                 .presentationBackground(.clear)
                 .interactiveDismissDisabled()
         } else {
-            presentationDetents([.large])
-                .presentationDragIndicator(.hidden)
+            compatibleLargeSheetPresentation()
                 .interactiveDismissDisabled()
         }
     }

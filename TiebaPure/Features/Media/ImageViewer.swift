@@ -778,21 +778,6 @@ struct ImagePreviewSourceAnchorReader: UIViewRepresentable {
         }
     }
 
-    func sizeThatFits(
-        _ proposal: ProposedViewSize,
-        uiView: ImagePreviewSourceView,
-        context: Context
-    ) -> CGSize? {
-        guard let width = proposal.width,
-              let height = proposal.height,
-              width.isFinite,
-              height.isFinite,
-              width > 0,
-              height > 0 else {
-            return nil
-        }
-        return CGSize(width: width, height: height)
-    }
 }
 
 @MainActor
@@ -4081,7 +4066,7 @@ struct FullScreenImageView: View {
     private var originalButtonLabel: some View {
         if currentOriginalLoadState == .loading {
             Text(originalImageButtonTitle)
-                .fontDesign(.monospaced)
+                .font(.caption.monospaced())
                 .lineLimit(1)
         } else if dynamicTypeSize.isAccessibilitySize {
             VStack(spacing: TiebaPureTheme.Spacing.xs) {
@@ -4644,5 +4629,24 @@ enum FullScreenImageSwipePolicy {
             return currentIndex < totalCount - 1 ? .next : .none
         }
         return currentIndex > 0 ? .previous : .none
+    }
+}
+
+@available(iOS 16.0, *)
+extension ImagePreviewSourceAnchorReader {
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiView: ImagePreviewSourceView,
+        context: Context
+    ) -> CGSize? {
+        guard let width = proposal.width,
+              let height = proposal.height,
+              width.isFinite,
+              height.isFinite,
+              width > 0,
+              height > 0 else {
+            return nil
+        }
+        return CGSize(width: width, height: height)
     }
 }

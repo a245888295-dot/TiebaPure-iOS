@@ -16,7 +16,6 @@ struct ContentComposerView: View {
     @State private var bodyText: String
     @State private var attachments: [ContentSubmissionImage]
     @State private var savedSnapshot: ContentComposerSnapshot
-    @State private var photoSelection: [PhotosPickerItem] = []
     @State private var photoLoadingTask: Task<Void, Never>?
     @State private var photoLoadProgress: (completed: Int, total: Int)?
     @State private var attachmentErrorMessage: String?
@@ -59,7 +58,7 @@ struct ContentComposerView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatibleNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(target.prompt)
@@ -83,7 +82,7 @@ struct ContentComposerView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 20)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .compatibleScrollDismissesKeyboardInteractively()
             .accessibilityIdentifier("content-composer-scroll-view")
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(target.kind.navigationTitle)
@@ -131,9 +130,6 @@ struct ContentComposerView: View {
                 onAttempt: requestClose,
                 onDismissed: onCancel
             )
-        }
-        .compatibleOnChange(of: photoSelection) { _, newValue in
-            preparePhotoSelection(newValue)
         }
         .onDisappear {
             photoLoadingTask?.cancel()
@@ -196,7 +192,7 @@ struct ContentComposerView: View {
                 TextEditor(text: $bodyText)
                     .font(.body)
                     .focused($focusedField, equals: .body)
-                    .scrollContentBackground(.hidden)
+                    .compatibleScrollContentBackgroundHidden()
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
                     .frame(minHeight: max(editorMinimumHeight, 132))
@@ -247,7 +243,7 @@ struct ContentComposerView: View {
                 }
                 .padding(.vertical, 2)
             }
-            .scrollIndicators(.hidden)
+            .compatibleScrollIndicatorsHidden()
         }
     }
 
@@ -284,7 +280,7 @@ struct ContentComposerView: View {
                 }
                 .padding(.vertical, 2)
             }
-            .scrollIndicators(.hidden)
+            .compatibleScrollIndicatorsHidden()
             .frame(height: 98)
         }
     }
@@ -393,11 +389,9 @@ struct ContentComposerView: View {
         if target.kind == .newThread {
             EmptyView()
         } else if remaining > 0 {
-            PhotosPicker(
-                selection: $photoSelection,
-                maxSelectionCount: remaining,
-                matching: .images,
-                preferredItemEncoding: .current
+            CompatiblePhotoPickerButton(
+                selectionLimit: remaining,
+                onPick: preparePhotoSelection
             ) {
                 Label("图片", systemImage: "photo.on.rectangle.angled")
                     .frame(minHeight: 44)
@@ -582,7 +576,7 @@ struct ContentComposerView: View {
         onCancel()
     }
 
-    private func preparePhotoSelection(_ selection: [PhotosPickerItem]) {
+    private func preparePhotoSelection(_ selection: [Data]) {
         guard selection.isEmpty == false else { return }
         photoLoadingTask?.cancel()
 
@@ -591,7 +585,6 @@ struct ContentComposerView: View {
             kind: target.kind
         )
         let items = Array(selection.prefix(remaining))
-        photoSelection = []
         guard items.isEmpty == false else { return }
 
         attachmentErrorMessage = nil
@@ -600,12 +593,9 @@ struct ContentComposerView: View {
             var prepared: [ContentSubmissionImage] = []
             var firstErrorMessage: String?
 
-            for (index, item) in items.enumerated() {
+            for (index, data) in items.enumerated() {
                 guard Task.isCancelled == false else { return }
                 do {
-                    guard let data = try await item.loadTransferable(type: Data.self) else {
-                        throw ContentSubmissionValidationError.invalidImage
-                    }
                     let image = try await Task.detached(priority: .userInitiated) {
                         try ContentComposerImageDecoder.decode(data)
                     }.value

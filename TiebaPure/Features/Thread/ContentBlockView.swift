@@ -1179,23 +1179,6 @@ struct InlineContentText: UIViewRepresentable {
         )
     }
 
-    func sizeThatFits(
-        _ proposal: ProposedViewSize,
-        uiView: InlineContentTextView,
-        context: Context
-    ) -> CGSize? {
-        guard let width = proposal.width else {
-            return nil
-        }
-        let rendered = renderedContent(using: context.coordinator)
-        return uiView.fittingSize(
-            width: width,
-            attributedText: rendered.attributedString,
-            renderID: rendered.id,
-            maximumNumberOfLines: ThreadContentDisplayPolicy.maximumNumberOfLines(for: lineLimit),
-            lineBreakMode: ThreadContentDisplayPolicy.lineBreakMode(for: lineLimit)
-        )
-    }
 
     final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         weak var textView: InlineContentTextView?
@@ -1788,5 +1771,28 @@ private struct MediaBlocksView: View {
 enum ContentMediaPresentationPolicy {
     static func usesGrid(for blocks: [ContentBlock]) -> Bool {
         false
+    }
+}
+
+// `UIViewRepresentable.sizeThatFits(_:uiView:context:)` is iOS 16 only, so the
+// implementation lives in an availability-scoped extension.
+@available(iOS 16.0, *)
+extension InlineContentText {
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiView: InlineContentTextView,
+        context: Context
+    ) -> CGSize? {
+        guard let width = proposal.width else {
+            return nil
+        }
+        let rendered = renderedContent(using: context.coordinator)
+        return uiView.fittingSize(
+            width: width,
+            attributedText: rendered.attributedString,
+            renderID: rendered.id,
+            maximumNumberOfLines: ThreadContentDisplayPolicy.maximumNumberOfLines(for: lineLimit),
+            lineBreakMode: ThreadContentDisplayPolicy.lineBreakMode(for: lineLimit)
+        )
     }
 }
