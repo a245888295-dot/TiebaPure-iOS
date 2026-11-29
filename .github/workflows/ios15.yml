@@ -1,0 +1,73 @@
+name: iOS 15 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios15]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios15-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show deployment target support
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | sed -n '1,40p'
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build (unsigned)
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild -project TiebaPure.xcodeproj -scheme TiebaPure \
+            -configuration Debug -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath /tmp/dd \
+            build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize errors
+        if: always()
+        run: |
+          echo "### error count: $(grep -c 'error:' /tmp/build.log || true)"
+          grep -n "error:" /tmp/build.log | sed 's|/Users/runner/work/TiebaPure-iOS/TiebaPure-iOS/||' | head -400
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: /tmp/build.log
+
+      - name: Package unsigned IPA
+        if: steps.build.outcome == 'success'
+        env:
+          TIEBAPURE_SKIP_XCODEGEN_CHECK: "1"
+        run: |
+          bash scripts/package-unsigned-ipa.sh
+
+      - name: Upload IPA
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TiebaPure-ios15-unsigned
+          path: build/TiebaPure-unsigned.ipa
