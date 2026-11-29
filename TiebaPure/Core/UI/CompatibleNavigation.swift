@@ -19,7 +19,8 @@ final class LegacyNavigationRegistry: ObservableObject {
         destination: @escaping (Route) -> AnyView
     ) {
         let key = ObjectIdentifier(type)
-        guard builders[key] == nil else { return }
+        // Overwrite on every update so the destination builder keeps the
+        // latest view state instead of a copy captured on first appearance.
         builders[key] = { value in
             guard let route = value.base as? Route else { return AnyView(EmptyView()) }
             return destination(route)

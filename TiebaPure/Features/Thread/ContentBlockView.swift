@@ -518,6 +518,7 @@ final class InlineContentTextView: UITextView {
     private var cachedFittingLineBreakMode: NSLineBreakMode = .byWordWrapping
     private var cachedFittingDisplayScale: CGFloat = 0
     private var cachedFittingSize: CGSize = .zero
+    private var legacyIntrinsicWidth: CGFloat = 0
 
     init() {
         // Let UITextView own its single live TextKit stack. Supplying a custom
@@ -804,6 +805,11 @@ final class InlineContentTextView: UITextView {
         // which is the source of intermittent clipping during cell reuse.
         configureTextContainer(forViewWidth: bounds.width)
         super.layoutSubviews()
+        if #unavailable(iOS 16.0),
+           abs(bounds.width - legacyIntrinsicWidth) > 0.5 {
+            legacyIntrinsicWidth = bounds.width
+            invalidateIntrinsicContentSize()
+        }
         // UIKit moves a selectable text view's internal viewport while it
         // positions selection handles. Forcing that offset back to zero here
         // makes UIKit request another layout, creating a main-thread loop.
@@ -868,6 +874,28 @@ final class InlineContentTextView: UITextView {
         )
         setNeedsLayout()
         setNeedsDisplay()
+        if #unavailable(iOS 16.0) {
+            invalidateIntrinsicContentSize()
+        }
+    }
+
+    // `UIViewRepresentable.sizeThatFits(_:uiView:context:)` does not exist before
+    // iOS 16, so SwiftUI falls back to the view's intrinsic content size there.
+    // Report the laid-out text height for the current width to keep paragraphs
+    // from collapsing.
+    private var legacyMeasuredHeight: CGFloat {
+        let width = bounds.width
+        guard width > 0, textStorage.length > 0 else { return 1 }
+        layoutManager.ensureLayout(for: textContainer)
+        let used = layoutManager.usedRect(for: textContainer)
+        return max(ceil(used.height + textContainerInset.top + textContainerInset.bottom), 1)
+    }
+
+    override var intrinsicContentSize: CGSize {
+        if #unavailable(iOS 16.0) {
+            return CGSize(width: UIView.noIntrinsicMetric, height: legacyMeasuredHeight)
+        }
+        return super.intrinsicContentSize
     }
 }
 
