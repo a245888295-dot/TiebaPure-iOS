@@ -492,21 +492,16 @@ struct SearchResultsView: View {
     }
 
     private var controls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: TiebaPureTheme.Spacing.sm) {
-                filterPicker
-                Spacer(minLength: TiebaPureTheme.Spacing.sm)
-                sortMenu
-            }
-            .frame(
-                maxWidth: .infinity,
-                minHeight: SearchResultsControlsLayout.controlHeight,
-                maxHeight: SearchResultsControlsLayout.controlHeight,
-                alignment: .center
-            )
-            VStack(alignment: .leading, spacing: TiebaPureTheme.Spacing.xs) {
-                filterPicker
-                sortMenu
+        Group {
+            if #available(iOS 16.0, *) {
+                ViewThatFits(in: .horizontal) {
+                    wideControls
+                    compactControls
+                }
+            } else {
+                // `ViewThatFits` is iOS 16 only; the side-by-side layout is
+                // still better than stacking when the width allows it.
+                wideControls
             }
         }
         .padding(.horizontal, TiebaPureTheme.Spacing.md)
@@ -514,6 +509,27 @@ struct SearchResultsView: View {
         .background(TiebaPureTheme.ColorToken.readerGroupedBackground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("search-result-controls")
+    }
+
+    private var wideControls: some View {
+        HStack(alignment: .center, spacing: TiebaPureTheme.Spacing.sm) {
+            filterPicker
+            Spacer(minLength: TiebaPureTheme.Spacing.sm)
+            sortMenu
+        }
+        .frame(
+            maxWidth: .infinity,
+            minHeight: SearchResultsControlsLayout.controlHeight,
+            maxHeight: SearchResultsControlsLayout.controlHeight,
+            alignment: .center
+        )
+    }
+
+    private var compactControls: some View {
+        VStack(alignment: .leading, spacing: TiebaPureTheme.Spacing.xs) {
+            filterPicker
+            sortMenu
+        }
     }
 
     private var filterPicker: some View {
