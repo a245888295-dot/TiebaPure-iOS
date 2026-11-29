@@ -148,10 +148,16 @@ struct ContentComposerView: View {
                 )
             }
 
-            TextField("请输入帖子标题", text: $title, axis: .vertical)
-                .textFieldStyle(.plain)
+            Group {
+                if #available(iOS 16.0, *) {
+                    TextField("请输入帖子标题", text: $title, axis: .vertical)
+                        .lineLimit(1...3)
+                } else {
+                    TextField("请输入帖子标题", text: $title)
+                }
+            }
+            .textFieldStyle(.plain)
                 .font(.body)
-                .lineLimit(1...3)
                 .focused($focusedField, equals: .title)
                 .submitLabel(.next)
                 .onSubmit { focusedField = .body }
