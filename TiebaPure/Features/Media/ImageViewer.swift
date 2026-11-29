@@ -3962,8 +3962,9 @@ struct FullScreenImageView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 stackedBottomBar
             } else {
-                ViewThatFits(in: .horizontal) {
+                CompatibleViewThatFits(in: .horizontal) {
                     compactBottomBar
+                } secondary: {
                     stackedBottomBar
                 }
             }

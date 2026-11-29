@@ -191,3 +191,45 @@ private struct CompatiblePHPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+// MARK: - Layout fallbacks
+
+/// `ViewThatFits` (iOS 16) with an iOS 15 fallback to the preferred candidate.
+struct CompatibleViewThatFits<Primary: View, Secondary: View>: View {
+    let axis: Axis.Set
+    private let primary: () -> Primary
+    private let secondary: () -> Secondary
+
+    init(
+        in axis: Axis.Set = .horizontal,
+        @ViewBuilder primary: @escaping () -> Primary,
+        @ViewBuilder secondary: @escaping () -> Secondary
+    ) {
+        self.axis = axis
+        self.primary = primary
+        self.secondary = secondary
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: axis) {
+                primary()
+                secondary()
+            }
+        } else {
+            primary()
+        }
+    }
+}
+
+extension View {
+    /// `.scrollBounceBehavior(.always, axes:)` (iOS 16.4)
+    @ViewBuilder
+    func compatibleScrollBounceAlways(axes: Axis.Set = .vertical) -> some View {
+        if #available(iOS 16.4, *) {
+            scrollBounceBehavior(.always, axes: axes)
+        } else {
+            self
+        }
+    }
+}
